@@ -1,0 +1,234 @@
+<!-- =======================
+JUST FOR TODAY - FULL WEB APP (PWA)
+Ready to deploy (Netlify / Vercel / GitHub Pages)
+======================= -->
+
+<!-- ========= index.html ========= -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MXK | Just for Today|</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+
+  <meta name="theme-color" content="#22c55e" />
+</head>
+<body>
+
+  <div class="container">
+    <h1>MXK SOBRIETY COUNT-UP</h1>
+
+    <div class="card">
+      <label>Enter your sober date:</label>
+      <input type="datetime-local" id="startDate" />
+      <button id="startBtn">Start Journey</button>
+    </div>
+
+    <div class="card">
+      <h2>Your Sobriety Time</h2>
+      <div id="timeDisplay">--</div>
+    </div>
+
+    <div class="card">
+      <h3>Daily Affirmation</h3>
+      <p id="affirmationText"></p>
+    </div>
+
+    <div class="card small">
+      <button id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
+
+<!-- ========= styles.css ========= -->
+<style>
+body {
+  margin: 0;
+  font-family: system-ui, Arial;
+  background: #0f172a;
+  color: white;
+}
+
+.container {
+  max-width: 500px;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+
+h1 {
+  color: #22c55e;
+}
+
+.card {
+  background: #1e293b;
+  padding: 20px;
+  border-radius: 16px;
+  margin: 15px 0;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.card.small {
+  padding: 10px;
+}
+
+input, button {
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: none;
+  width: 100%;
+}
+
+button {
+  background: #22c55e;
+  color: black;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#timeDisplay {
+  font-size: 1.5rem;
+  margin-top: 10px;
+  line-height: 1.6;
+}
+
+#affirmationText {
+  color: #a5f3fc;
+  font-style: italic;
+}
+</style>
+
+
+<!-- ========= app.js ========= -->
+<script>
+const display = document.getElementById("timeDisplay");
+const affirmationText = document.getElementById("affirmationText");
+
+const affirmations = [
+  "Just for today, I will stay sober.",
+  "One day at a time.",
+  "Progress over perfection.",
+  "I am in control of my choices.",
+  "Healing is happening.",
+  "I choose clarity.",
+  "I am becoming stronger daily."
+];
+
+// Save date
+function saveDate() {
+  const input = document.getElementById("startDate").value;
+  if (!input) return alert("Enter a valid date");
+  localStorage.setItem("soberDate", input);
+}
+
+// Reset
+function resetDate() {
+  localStorage.removeItem("soberDate");
+  location.reload();
+}
+
+// Timer
+function startTimer() {
+  const stored = localStorage.getItem("soberDate");
+  if (!stored) return;
+
+  setInterval(() => {
+    const start = new Date(stored);
+    const now = new Date();
+
+    let diff = Math.floor((now - start) / 1000);
+
+    const years = Math.floor(diff / 31536000);
+    diff %= 31536000;
+
+    const months = Math.floor(diff / 2592000);
+    diff %= 2592000;
+
+    const days = Math.floor(diff / 86400);
+    diff %= 86400;
+
+    const hours = Math.floor(diff / 3600);
+    diff %= 3600;
+
+    const minutes = Math.floor(diff / 60);
+    const seconds = diff % 60;
+
+    display.innerHTML = `
+      ${years}y ${months}m ${days}d <br>
+      ${hours}h ${minutes}m ${seconds}s
+    `;
+  }, 1000);
+}
+
+// Affirmation
+function loadAffirmation() {
+  const index = new Date().getDate() % affirmations.length;
+  affirmationText.innerText = affirmations[index];
+}
+
+// Notifications (realistic browser-safe)
+function setupNotifications() {
+  if (!('Notification' in window)) return;
+
+  Notification.requestPermission().then(permission => {
+    if (permission !== 'granted') return;
+
+    setInterval(() => {
+      const now = new Date();
+      if (now.getHours() === 9 && now.getMinutes() === 0) {
+        new Notification("Just for Today", {
+          body: affirmations[Math.floor(Math.random() * affirmations.length)]
+        });
+      }
+    }, 60000);
+  });
+}
+
+// Events
+
+document.getElementById("startBtn").onclick = () => {
+  saveDate();
+  startTimer();
+};
+
+document.getElementById("resetBtn").onclick = resetDate;
+
+// Init
+startTimer();
+loadAffirmation();
+setupNotifications();
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+
+
+<!-- ========= sw.js ========= -->
+<script id="sw" type="javascript/worker">
+self.addEventListener('install', e => self.skipWaiting());
+self.addEventListener('activate', e => console.log('SW active'));
+</script>
+
+
+<!-- ========= manifest.json ========= -->
+<script type="application/json" id="manifest">
+{
+  "name": "Just for Today",
+  "short_name": "Sobriety",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#22c55e",
+  "icons": []
+}
+</script>
